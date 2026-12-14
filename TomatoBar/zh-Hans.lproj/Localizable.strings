@@ -25,3 +25,10 @@
 "TBTimer.onRestStart.skip.title" = "跳过";
 "TBTimer.onRestFinish.title" = "休息结束";
 "TBTimer.onRestFinish.body" = "继续努力!";
+"TBPopoverView.warmupShort.label" = "从短休息开始";
+"TBPopoverView.warmupLong.label" = "从长休息开始";
+"TBPopoverView.oneOff.label" = "自定义计时器…";
+"TBPopoverView.oneOff.prompt" = "计时器时长（分钟）：";
+"TBPopoverView.cancel.label" = "取消";
+"TBTimer.onOneOffFinish.title" = "时间到";
+"TBTimer.onOneOffFinish.body" = "%d 分钟计时器已结束。";

@@ -25,3 +25,10 @@
 "TBTimer.onRestStart.skip.title" = "건너뛰기";
 "TBTimer.onRestFinish.title" = "휴식 시간 종료";
 "TBTimer.onRestFinish.body" = "다시 작업을 시작하세요!";
+"TBPopoverView.warmupShort.label" = "짧은 휴식으로 시작";
+"TBPopoverView.warmupLong.label" = "긴 휴식으로 시작";
+"TBPopoverView.oneOff.label" = "사용자 지정 타이머…";
+"TBPopoverView.oneOff.prompt" = "타이머 길이 (분):";
+"TBPopoverView.cancel.label" = "취소";
+"TBTimer.onOneOffFinish.title" = "시간 종료";
+"TBTimer.onOneOffFinish.body" = "%d분 타이머가 끝났습니다.";

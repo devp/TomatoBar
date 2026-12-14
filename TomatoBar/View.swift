@@ -125,6 +125,25 @@ private struct SoundsView: View {
     }
 }
 
+private func promptOneOffMinutes() -> Int? {
+    let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 80, height: 24))
+    field.stringValue = "10"
+    let alert = NSAlert()
+    alert.messageText = NSLocalizedString("TBPopoverView.oneOff.prompt", comment: "Custom timer prompt")
+    alert.accessoryView = field
+    alert.addButton(withTitle: NSLocalizedString("TBPopoverView.start.label", comment: "Start label"))
+    alert.addButton(withTitle: NSLocalizedString("TBPopoverView.cancel.label", comment: "Cancel label"))
+    alert.window.initialFirstResponder = field
+    NSApp.activate(ignoringOtherApps: true)
+    guard alert.runModal() == .alertFirstButtonReturn,
+          let minutes = Int(field.stringValue.trimmingCharacters(in: .whitespaces)),
+          (1 ... 180).contains(minutes)
+    else {
+        return nil
+    }
+    return minutes
+}
+
 private enum ChildView {
     case intervals, settings, sounds
 }
@@ -160,6 +179,29 @@ struct TBPopoverView: View {
             }
             .controlSize(.large)
             .keyboardShortcut(.defaultAction)
+            .contextMenu {
+                if timer.timer == nil {
+                    Button(NSLocalizedString("TBPopoverView.warmupShort.label",
+                                             comment: "Start with short rest label")) {
+                        TBStatusItem.shared.closePopover(nil)
+                        timer.startWarmup(long: false)
+                    }
+                    Button(NSLocalizedString("TBPopoverView.warmupLong.label",
+                                             comment: "Start with long rest label")) {
+                        TBStatusItem.shared.closePopover(nil)
+                        timer.startWarmup(long: true)
+                    }
+                    Button(NSLocalizedString("TBPopoverView.oneOff.label",
+                                             comment: "Custom timer label")) {
+                        TBStatusItem.shared.closePopover(nil)
+                        DispatchQueue.main.async {
+                            if let minutes = promptOneOffMinutes() {
+                                timer.startOneOff(minutes: minutes)
+                            }
+                        }
+                    }
+                }
+            }
 
             Picker("", selection: $activeChildView) {
                 Text(NSLocalizedString("TBPopoverView.intervals.label",

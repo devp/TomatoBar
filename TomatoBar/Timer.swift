@@ -15,6 +15,8 @@ class TBTimer: ObservableObject {
     private var stateMachine = TBStateMachine(state: .idle)
     public let player = TBPlayer()
     private var consecutiveWorkIntervals: Int = 0
+    private var inWarmup = false
+    private var oneOffMinutes = 0
     private var notificationCenter = TBNotificationCenter()
     private var finishTime: Date!
     private var timerFormatter = DateComponentsFormatter()
@@ -44,16 +46,20 @@ class TBTimer: ObservableObject {
          *
          */
         stateMachine.addRoutes(event: .startStop, transitions: [
-            .idle => .work, .work => .idle, .rest => .idle,
+            .idle => .work, .work => .idle, .rest => .idle, .oneOff => .idle,
         ])
         stateMachine.addRoutes(event: .timerFired, transitions: [.work => .rest])
         stateMachine.addRoutes(event: .timerFired, transitions: [.rest => .idle]) { _ in
-            self.stopAfterBreak
+            self.stopAfterBreak && !self.inWarmup
         }
         stateMachine.addRoutes(event: .timerFired, transitions: [.rest => .work]) { _ in
-            !self.stopAfterBreak
+            !self.stopAfterBreak || self.inWarmup
         }
         stateMachine.addRoutes(event: .skipRest, transitions: [.rest => .work])
+        stateMachine.addRoutes(event: .warmupShort, transitions: [.idle => .rest])
+        stateMachine.addRoutes(event: .warmupLong, transitions: [.idle => .rest])
+        stateMachine.addRoutes(event: .startOneOff, transitions: [.idle => .oneOff])
+        stateMachine.addRoutes(event: .timerFired, transitions: [.oneOff => .idle])
 
         /*
          * "Finish" handlers are called when time interval ended
@@ -64,6 +70,8 @@ class TBTimer: ObservableObject {
         stateMachine.addAnyHandler(.work => .any, order: 1, handler: onWorkEnd)
         stateMachine.addAnyHandler(.any => .rest, handler: onRestStart)
         stateMachine.addAnyHandler(.rest => .work, handler: onRestFinish)
+        stateMachine.addAnyHandler(.idle => .oneOff, handler: onOneOffStart)
+        stateMachine.addAnyHandler(.oneOff => .idle, order: 0, handler: onOneOffFinish)
         stateMachine.addAnyHandler(.any => .idle, handler: onIdleStart)
         stateMachine.addAnyHandler(.any => .any, handler: { ctx in
             logger.append(event: TBLogEventTransition(fromContext: ctx))
@@ -117,6 +125,15 @@ class TBTimer: ObservableObject {
 
     func skipRest() {
         stateMachine <-! .skipRest
+    }
+
+    func startWarmup(long: Bool) {
+        stateMachine <-! (long ? .warmupLong : .warmupShort)
+    }
+
+    func startOneOff(minutes: Int) {
+        oneOffMinutes = minutes
+        stateMachine <-! .startOneOff
     }
 
     func updateTimeLeft() {
@@ -191,23 +208,50 @@ class TBTimer: ObservableObject {
         player.stopTicking()
     }
 
-    private func onRestStart(context _: TBStateMachine.Context) {
+    private func onRestStart(context ctx: TBStateMachine.Context) {
+        inWarmup = ctx.event == .warmupShort || ctx.event == .warmupLong
+        let isLong = inWarmup ? ctx.event == .warmupLong : consecutiveWorkIntervals >= workIntervalsInSet
         var body = NSLocalizedString("TBTimer.onRestStart.short.body", comment: "Short break body")
         var length = shortRestIntervalLength
         var imgName = NSImage.Name.shortRest
-        if consecutiveWorkIntervals >= workIntervalsInSet {
+        if isLong {
             body = NSLocalizedString("TBTimer.onRestStart.long.body", comment: "Long break body")
             length = longRestIntervalLength
             imgName = .longRest
             consecutiveWorkIntervals = 0
         }
-        notificationCenter.send(
-            title: NSLocalizedString("TBTimer.onRestStart.title", comment: "Time's up title"),
-            body: body,
-            category: .restStarted
-        )
+        if inWarmup {
+            player.playWindup()
+        } else {
+            notificationCenter.send(
+                title: NSLocalizedString("TBTimer.onRestStart.title", comment: "Time's up title"),
+                body: body,
+                category: .restStarted
+            )
+        }
         TBStatusItem.shared.setIcon(name: imgName)
         startTimer(seconds: length * 60)
+    }
+
+    private func onOneOffStart(context _: TBStateMachine.Context) {
+        TBStatusItem.shared.setIcon(name: .work)
+        player.playWindup()
+        startTimer(seconds: oneOffMinutes * 60)
+    }
+
+    private func onOneOffFinish(context ctx: TBStateMachine.Context) {
+        guard ctx.event == .timerFired else {
+            return
+        }
+        player.playDing()
+        notificationCenter.send(
+            title: NSLocalizedString("TBTimer.onOneOffFinish.title", comment: "Custom timer done title"),
+            body: String.localizedStringWithFormat(
+                NSLocalizedString("TBTimer.onOneOffFinish.body", comment: "Custom timer done body"),
+                oneOffMinutes
+            ),
+            category: .restFinished
+        )
     }
 
     private func onRestFinish(context ctx: TBStateMachine.Context) {

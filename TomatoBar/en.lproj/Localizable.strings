@@ -25,3 +25,10 @@
 "TBTimer.onRestStart.skip.title" = "Skip";
 "TBTimer.onRestFinish.title" = "Break is over";
 "TBTimer.onRestFinish.body" = "Keep up the good work!";
+"TBPopoverView.warmupShort.label" = "Start with short rest";
+"TBPopoverView.warmupLong.label" = "Start with long rest";
+"TBPopoverView.oneOff.label" = "Custom timer…";
+"TBPopoverView.oneOff.prompt" = "Custom timer length (minutes):";
+"TBPopoverView.cancel.label" = "Cancel";
+"TBTimer.onOneOffFinish.title" = "Time's up";
+"TBTimer.onOneOffFinish.body" = "Your %d min timer is done.";
